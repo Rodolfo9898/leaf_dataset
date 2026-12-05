@@ -19,8 +19,8 @@ dataset_look()
 	done <<< "$LISTING"
 }
 
-# dataset_extract   unpacks the archive in a temporary folder and copies from it the files that are not here, without the top folder
-# of the zip (images/). A file that is already here is left as it is.
+# dataset_extract   unpacks the archive in a temporary folder and copies from it the files that are not here, in $DATASET/ instead of
+# the top folder of the zip (images/). A file that is already here is left as it is.
 dataset_extract()
 {
 	local member from dir made=
@@ -68,16 +68,17 @@ dataset_ensure()
 	dataset_extract
 	dataset_look
 	[ "${#MISSING[@]}" -eq 0 ] || log_fail "still missing after extracting $ARCHIVE: ${MISSING[*]}"
-	log_say "done: $TOTAL files, in $(dataset_classes)."
+	log_say "done: $TOTAL files in $DATASET/: $(dataset_classes)."
 }
 
-# dataset_classes   prints the folders of the dataset (one per class), with the number of files of the archive in each.
+# dataset_classes   prints the folders of $DATASET/ (one per class), with the number of files of the archive in each.
 dataset_classes()
 {
 	local member
 
 	while IFS= read -r member; do
 		archive_path "$member" || continue
+		REL=${REL#"$DATASET"/}
 		case $REL in */*) echo "${REL%%/*}" ;; *) echo . ;; esac
 	done <<< "$LISTING" | sort | uniq -c | awk '{ n = $1; $1 = ""; sub(/^ /, ""); printf "%s%s/ (%d)", (NR > 1 ? ", " : ""), $0, n }'
 }

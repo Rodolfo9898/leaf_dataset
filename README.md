@@ -9,11 +9,11 @@ that they can be used as a git submodule. Nothing in the dataset was modified: i
 byte for byte those of the archive.
 
 Git keeps the archive and the launcher (`run.sh` and its modules), and none of the images.
-`run.sh` extracts the archive at the root of the repository the first time it runs, and again
+`run.sh` extracts the archive in `leaves/` the first time it runs, and again
 whenever an image is missing; `./run.sh --destroy` removes it again, and the folder is back to
 what git keeps. A fresh clone is one `./run.sh` away from the dataset.
 
-The dataset is 7221 leaf photos (JPG, 256×256) in 8 classes, one folder per class: the name of
+The dataset is 7221 leaf photos (JPG, 256×256) in 8 classes, one folder of `leaves/` per class: the name of
 the folder is the label.
 
 | Folder | Images |
@@ -27,10 +27,10 @@ the folder is the label.
 | `Grape_healthy/` | 422 |
 | `Grape_spot/` | 1075 |
 
-The zip has one more folder above these, `images/`. `run.sh` leaves it out: the class folders
-are extracted straight at the root, so `images/Apple_rust/image (1).JPG` in the zip is
-`Apple_rust/image (1).JPG` here, and the folder of the repository is the dataset that the
-programs of Leaffliction are given (`python3 Distribution.py data`).
+The zip has one more folder above these, `images/`. `run.sh` puts `leaves/` in its place, and
+nothing more: `images/Apple_rust/image (1).JPG` in the zip is `leaves/Apple_rust/image (1).JPG`
+here, and `leaves/` is the dataset that the programs of Leaffliction are given
+(`python3 Distribution.py data/leaves`).
 
 What git keeps:
 
@@ -38,15 +38,15 @@ What git keeps:
 |---|---|
 | `src/leaves.zip.part-00` ... `part-02` | The archive of the subject, untouched, cut in parts of 45 MB: GitHub refuses a file of more than 100 MB, and the zip is 119 MB. `cat src/leaves.zip.part-* > leaves.zip` gives it back |
 | `src/leaves.zip.sha256` | The sha256 of the whole zip, so that parts that do not join back into it are noticed |
-| `run.sh` | The main: loads the modules, makes sure the dataset is all at the root (extracting what is missing), or removes it |
+| `run.sh` | The main: loads the modules, makes sure the dataset is all in `leaves/` (extracting what is missing), or removes it |
 | `src/sh/log.sh` | The messages, and the errors that stop everything |
 | `src/sh/archive.sh` | Finds the archive in `src/`, joins its parts and checks them, reads and checks its list of files, says where each one goes, and unpacks it to read from |
-| `src/sh/dataset.sh` | Checks that the dataset is all at the root, and extracts from the archive what is missing |
-| `src/sh/destroy.sh` | The opposite: removes the dataset from the root, so that only what git keeps is left |
+| `src/sh/dataset.sh` | Checks that the dataset is all in `leaves/`, and extracts from the archive what is missing |
+| `src/sh/destroy.sh` | The opposite: removes `leaves/`, so that only what git keeps is left |
 | `.gitignore` | Ignores everything at the root but `run.sh`, `src/` and the README, so the images (and what a program writes next to them) are never committed |
 | `README.md` | This file |
 
-What `run.sh` extracts at the root (and git ignores): the eight class folders of the table
+What `run.sh` extracts (and git ignores): `leaves/`, with the eight class folders of the table
 above.
 
 ## Instructions
@@ -71,8 +71,9 @@ Leaffliction repository). In order:
    in a temporary folder), or a whole `src/leaves.zip`, but not both. When
    `src/leaves.zip.sha256` is there, a joined zip that is not the one it names stops
    everything.
-2. It reads the list of files of the zip, and looks for each of them at the root, without the
-   zip's top folder: `images/Apple_rust/image (1).JPG` is `Apple_rust/image (1).JPG`.
+2. It reads the list of files of the zip, and looks for each of them in `leaves/`, which takes
+   the place of the zip's top folder: `images/Apple_rust/image (1).JPG` is
+   `leaves/Apple_rust/image (1).JPG`.
 3. If they are all there, nothing is extracted: `Leaf_dataset: the dataset is all here (7221
    files).` If not, it says so, unpacks the zip in the temporary folder and copies from it the
    files that are missing: `Leaf_dataset: extracting the dataset (7221 files) from ...` for a
@@ -87,7 +88,7 @@ about twenty seconds.
 for a Makefile or the tests of a project that uses this repository as a submodule.
 
 `./run.sh --destroy` removes the dataset: every image that is still the archive's own
-(compared byte for byte), then the folders that leaves empty (a `.DS_Store` of the Finder in
+(compared byte for byte), then the folders that leaves empty, `leaves/` included (a `.DS_Store` of the Finder in
 them does not count). It says `Leaf_dataset: removed the dataset (7221 files).`, or `no file
 of the dataset is here.` when there is nothing to remove.
 
@@ -98,8 +99,7 @@ originals, your own files. Delete them by hand to get the folder back to what gi
 
 It stops, with a message, when there is no archive in `src/`, when `src/` holds both the zip
 and its parts, when the parts do not join into the zip of `src/leaves.zip.sha256`, when the
-zip cannot be read, or when a file in it would leave the folder or land on what git keeps
-(`src/`, `.git`, `run.sh`, the README, `.gitignore`).
+zip cannot be read, or when a file in it would leave `leaves/` (a name with `..`).
 
 ### How `run.sh` is organized
 
@@ -137,7 +137,7 @@ Without `run.sh`:
 
 ```sh
 cat src/leaves.zip.part-* > /tmp/leaves.zip
-unzip -q /tmp/leaves.zip -d /tmp/leaves && mv /tmp/leaves/images/* . && rm -r /tmp/leaves /tmp/leaves.zip
+unzip -q /tmp/leaves.zip -d /tmp/leaves && mv /tmp/leaves/images leaves && rm -r /tmp/leaves /tmp/leaves.zip
 ```
 
 ## Resources

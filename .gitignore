@@ -1,5 +1,5 @@
-# Only run.sh, src/ (its modules in src/sh/ and the archive), this file and the README are kept in git. The dataset itself (one folder
-# per class: Apple_Black_rot/, Apple_healthy/, ... Grape_spot/) is extracted from src/leaves.zip.part-* by run.sh, so it is ignored,
+# Only run.sh, src/ (its modules in src/sh/ and the archive), this file and the README are kept in git. The dataset itself (leaves/,
+# one folder per class: Apple_Black_rot/, ... Grape_spot/) is extracted from src/leaves.zip.part-* by run.sh, so it is ignored,
 # and so is everything a program writes next to it (the images of Augmentation.py, for one). To keep one more file at the root, add a
 # line "!/name" below.
 /*

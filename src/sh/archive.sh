@@ -8,7 +8,7 @@
 #   ZIP       the whole zip, ready for unzip: src/leaves.zip itself, or the parts joined in WORK; empty until archive_join
 #   LISTING   the names of its members, one per line (images/Apple_rust/image (1).JPG); empty until archive_list has read and
 #             checked them
-#   REL       the place of one member in the dataset (Apple_rust/image (1).JPG), set by archive_path and archive_dir
+#   REL       the place of one member here (leaves/Apple_rust/image (1).JPG), set by archive_path and archive_dir
 #   WORK      the temporary folder the archive is joined and unpacked in, empty when there is none
 #
 # GitHub refuses a file of more than 100 MB, and the zip is 119 MB: git keeps it cut in parts of 45 MB (split -b 45M), and
@@ -63,9 +63,8 @@ archive_join()
 	[ "$have" = "$want" ] || log_fail "$ARCHIVE is not the zip that src/leaves.zip.sha256 names (sha256 $have, not $want)"
 }
 
-# archive_list   reads the names of the archive into LISTING. A name that would leave this folder, or land on what git keeps here
-# (src/, .git, run.sh, the README, .gitignore), stops everything before anything is extracted or removed: LISTING only has names
-# that were checked.
+# archive_list   reads the names of the archive into LISTING. A name that would leave $DATASET/ stops everything before anything is
+# extracted or removed: LISTING only has names that were checked.
 archive_list()
 {
 	local names member
@@ -79,22 +78,22 @@ archive_list()
 	LISTING=$names
 }
 
-# archive_path MEMBER   sets REL to the place of a file of the archive in the dataset: the top folder of the zip goes, so
-# images/Apple_rust/image (1).JPG goes to Apple_rust/image (1).JPG. Returns 1 for what is not a file of the dataset: a folder, the
-# top folder, and a file outside of it. A name that is not allowed stops everything.
+# archive_path MEMBER   sets REL to the place of a file of the archive here: $DATASET/ takes the place of the top folder of the zip,
+# so images/Apple_rust/image (1).JPG goes to leaves/Apple_rust/image (1).JPG. Returns 1 for what is not a file of the dataset: a
+# folder, the top folder, and a file outside of it. A name that is not allowed stops everything.
 archive_path()
 {
 	REL=${1#./}
 	case $REL in */*) REL=${REL#*/} ;; *) return 1 ;; esac
 	case /$REL/ in
-		*/../* | /src/* | /.git/* | /run.sh/ | /README.md/ | /.gitignore/)
-			log_fail "$ARCHIVE holds a file that cannot be extracted here ($1): it leaves the folder, or replaces what git keeps" ;;
+		*/../*) log_fail "$ARCHIVE holds a file that cannot be extracted here ($1): it leaves $DATASET/" ;;
 	esac
 	case $REL in '' | */) return 1 ;; esac
+	REL=$DATASET/$REL
 }
 
-# archive_dir MEMBER   sets REL to the place of a folder of the archive in the dataset: images/Apple_rust/ goes to Apple_rust.
-# Returns 1 for the rest.
+# archive_dir MEMBER   sets REL to the place of a folder of the archive here: images/Apple_rust/ goes to leaves/Apple_rust.
+# Returns 1 for the rest (the top folder too: it is $DATASET itself).
 archive_dir()
 {
 	archive_path "$1" && return 1
@@ -102,7 +101,7 @@ archive_dir()
 	REL=${1#./}
 	REL=${REL#*/}
 	REL=${REL%/}
-	[ -n "$REL" ]
+	[ -n "$REL" ] && REL=$DATASET/$REL
 }
 
 # archive_unpack   unpacks the archive in WORK/unpacked, and makes it readable whatever the modes it holds. When it cannot, it says

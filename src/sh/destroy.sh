@@ -1,13 +1,13 @@
 # shellcheck shell=bash
 #
-# destroy.sh - the opposite of dataset.sh: takes the dataset out of this folder, so that only what git keeps is left (run.sh, src/,
+# destroy.sh - the opposite of dataset.sh: takes the dataset ($DATASET/) out of this folder, so that only what git keeps is left (run.sh, src/,
 # the README). Sourced by run.sh (it only defines functions). Needs log.sh and archive.sh, and the archive read (archive_find,
 # archive_list). Variables it sets:
 #   REMOVED   how many files it removed
 #   KEPT      the files of the dataset it did not remove (an array)
 
 # destroy_dataset   removes every file of the dataset that is here and is still the archive's own (compared byte for byte), then the
-# folders that leaves empty (the .DS_Store files the Finder drops in them go too). It keeps, and names, a file that was changed or that
+# folders that leaves empty, $DATASET/ included (the .DS_Store files the Finder drops in them go too). It keeps, and names, a file that was changed or that
 # cannot be removed, and everything the archive does not have (the images Augmentation.py writes, for one): it never deletes what
 # somebody wrote. Without a read archive nothing says what is the dataset's, and nothing is removed.
 destroy_dataset()
@@ -20,7 +20,7 @@ destroy_dataset()
 	trap '' INT TERM HUP						# (cleaning is not stopped half way)
 	[ -n "${ZIP:-}" ] || archive_join
 	archive_unpack || { log_warn "the dataset is left here: it cannot be compared with the archive"; return 0; }
-	dirs=()
+	dirs=("$DATASET")						# (its class folders sort after it: they are removed first)
 	while IFS= read -r member; do
 		if archive_dir "$member"; then
 			dirs+=("$REL")

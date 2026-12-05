@@ -10,15 +10,17 @@
 #   src/sh/destroy.sh  removes the dataset again, so that only what git keeps is left
 #
 # git keeps this script, the modules and the archive (src/leaves.zip, cut in src/leaves.zip.part-NN because GitHub refuses a file of
-# more than 100 MB, and its sha256 in src/leaves.zip.sha256), and none of the images. They are extracted from the archive into this
-# folder, without the top folder of the zip: images/Apple_rust/image (1).JPG is Apple_rust/image (1).JPG here. A file that is already
-# here is never overwritten, and one that was changed is never removed.
+# more than 100 MB, and its sha256 in src/leaves.zip.sha256), and none of the images. They are extracted from the archive into
+# leaves/, which takes the place of the top folder of the zip: images/Apple_rust/image (1).JPG is leaves/Apple_rust/image (1).JPG
+# here. A file that is already here is never overwritten, and one that was changed is never removed.
 #
 #   ./run.sh              extract what is missing (nothing when the dataset is all here)
 #   ./run.sh --quiet      the same, saying nothing when nothing is missing (for a Makefile or the tests of a project that uses this one)
 #   ./run.sh --destroy    remove the dataset: every image that is still the archive's own
 
 [ -n "${BASH_VERSION:-}" ] || exec bash "$0" "$@"	# started with "sh run.sh": this file needs bash
+
+DATASET=leaves						# the folder of this one the dataset is extracted in (one folder per class in it)
 
 ROOT=$(cd -- "$(dirname -- "$0")" && pwd) || exit 1
 cd -- "$ROOT" || exit 1					# the dataset is extracted in the folder of this script, wherever it is started from
