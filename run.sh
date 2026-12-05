@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+
+# Leaf_dataset, the images of the Leaffliction project (leaves.zip, from the subject).
+#
+# This is the main. The work is in the modules of src/sh/, which only define functions (they are loaded here, in this order):
+#
+#   src/sh/log.sh      the messages, and the errors that stop everything
+#   src/sh/archive.sh  finds the archive in src/, joins its parts, checks its names and unpacks it to read from
+#   src/sh/dataset.sh  checks that the dataset is all here, and extracts from the archive what is missing
+#   src/sh/destroy.sh  removes the dataset again, so that only what git keeps is left
+#
+# git keeps this script, the modules and the archive (src/leaves.zip, cut in src/leaves.zip.part-NN because GitHub refuses a file of
+# more than 100 MB, and its sha256 in src/leaves.zip.sha256), and none of the images. They are extracted from the archive into this
+# folder, without the top folder of the zip: images/Apple_rust/image (1).JPG is Apple_rust/image (1).JPG here. A file that is already
+# here is never overwritten, and one that was changed is never removed.
+#
+#   ./run.sh              extract what is missing (nothing when the dataset is all here)
+#   ./run.sh --quiet      the same, saying nothing when nothing is missing (for a Makefile or the tests of a project that uses this one)
+#   ./run.sh --destroy    remove the dataset: every image that is still the archive's own
+
+[ -n "${BASH_VERSION:-}" ] || exec bash "$0" "$@"	# started with "sh run.sh": this file needs bash
+
+ROOT=$(cd -- "$(dirname -- "$0")" && pwd) || exit 1
+cd -- "$ROOT" || exit 1					# the dataset is extracted in the folder of this script, wherever it is started from
+
+for module in log archive dataset destroy; do
+	[ -f "$ROOT/src/sh/$module.sh" ] || { echo "Leaf_dataset: src/sh/$module.sh is missing" >&2; exit 1; }
+	. "$ROOT/src/sh/$module.sh"
+done
+
+main()
+{
+	local mode=extract
+
+	case ${1:-} in
+		'') ;;
+		--quiet) QUIET=1 ;;
+		--destroy) mode=destroy ;;
+		*) log_fail "usage: ./run.sh [--quiet | --destroy]" ;;
+	esac
+	[ $# -le 1 ] || log_fail "usage: ./run.sh [--quiet | --destroy]"
+	command -v unzip >/dev/null 2>&1 || log_fail "unzip is needed to read the archive"
+	trap archive_forget EXIT				# the temporary folder never outlives the script
+	case $mode in
+		extract)
+			dataset_ensure
+			;;
+		destroy)
+			archive_find
+			[ -n "$ARCHIVE" ] || log_fail "no archive in src/ (src/leaves.zip.part-* or src/leaves.zip) to tell what the dataset is made of"
+			archive_list
+			destroy_dataset
+			[ "$REMOVED" -gt 0 ] || [ "${#KEPT[@]}" -gt 0 ] || log_say "no file of the dataset is here."
+			;;
+	esac
+}
+
+main "$@"
