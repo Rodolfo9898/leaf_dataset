@@ -98,7 +98,14 @@ of the dataset is here.` when there is nothing to remove.
 Nothing that somebody wrote is ever removed. An image that was changed is kept and named
 (`Leaf_dataset: kept 1 file(s) of the dataset that differ from the archive ...`), and so is
 everything the archive does not have: the images `Augmentation.py` writes next to the
-originals, your own files. Delete them by hand to get the folder back to what git keeps.
+originals, your own files. Delete them by hand to get the folder back to what git keeps, or
+use `--purge`.
+
+`./run.sh --purge` removes `leaves/` whole, with everything in it: the images of the archive,
+the ones `Augmentation.py` wrote and the learnings of `--learnings`. It compares nothing and
+needs no archive, so it is quick: `make fclean` in Leaffliction uses it. It says
+`Leaf_dataset: removed leaves/ (N files).`, or `there is no leaves/ here.`. Everything comes back
+with `./run.sh` (the dataset) and `./run.sh --learnings` (the learnings).
 
 It stops, with a message, when there is no archive in `sources/`, when `sources/` holds both the zip
 and its parts, when the parts do not join into the zip of `sources/leaves.zip.sha256`, when the
@@ -130,7 +137,7 @@ afterwards: a new training is a new zip, with another sha1.
 
 `run.sh` is only the main. It moves to its own folder, loads the modules of `sources/sh/` in this
 order (`log`, `archive`, `dataset`, `destroy`, `learnings`), and its `main` function does the work:
-`dataset_ensure` (steps 1 to 3), `destroy_dataset` for `--destroy`, or `learnings_extract` for
+`dataset_ensure` (steps 1 to 3), `destroy_dataset` for `--destroy`, `destroy_all` for `--purge`, or `learnings_extract` for
 `--learnings`. It always removes the
 temporary folder when the script ends, by an `EXIT` trap, which is why Ctrl-C and the like
 clean up too.
@@ -139,7 +146,7 @@ The modules only define functions, so nothing happens when one is loaded. The fu
 with the name of their module: `log_say`, `log_warn`, `log_fail`, `archive_find`,
 `archive_sum`, `archive_join`, `archive_list`, `archive_path`, `archive_dir`,
 `archive_unpack`, `archive_forget`, `dataset_look`, `dataset_extract`, `dataset_ensure`,
-`dataset_classes`, `destroy_dataset`, `learnings_sum`, `learnings_dir`, `learnings_extract`. The few variables they share are in capitals
+`dataset_classes`, `destroy_dataset`, `destroy_all`, `learnings_sum`, `learnings_dir`, `learnings_extract`. The few variables they share are in capitals
 (`ARCHIVE`, `PARTS`, `ZIP`, `LISTING`, `REL`, `WORK`, `MISSING`, `TOTAL`, `REMOVED`, `KEPT`,
 `QUIET`, `LEARNINGS`) and are listed at the top of the module that sets them. To add a module, put the file
 in `sources/sh/` and its name in the `for module in ...` line of `run.sh`.
@@ -148,7 +155,7 @@ in `sources/sh/` and its name in the `for module in ...` line of `run.sh`.
 
 To get the dataset back as the archive has it (after `Augmentation.py` balanced it by deleting
 images, for one), run `./run.sh` again: what is missing comes back. To get rid of what was
-added, delete it by hand, or `./run.sh --destroy` then delete what it kept.
+added, `./run.sh --purge` removes all of `leaves/` (then `./run.sh` brings the dataset back).
 
 To use another version of the archive, put the new zip in `sources/` as `sources/leaves.zip` and remove
 the parts and `sources/leaves.zip.sha256` (`.gitignore` keeps a whole zip out of git). To commit

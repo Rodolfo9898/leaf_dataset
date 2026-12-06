@@ -17,6 +17,7 @@
 #   ./run.sh              extract what is missing (nothing when the dataset is all here)
 #   ./run.sh --quiet      the same, saying nothing when nothing is missing (for a Makefile or the tests of a project that uses this one)
 #   ./run.sh --destroy    remove the dataset: every image that is still the archive's own
+#   ./run.sh --purge      remove leaves/ whole, what was added to the dataset too (for make fclean: it all comes back)
 #   ./run.sh --learnings [DIR]
 #                         unzip the learnings of Leaffliction (sources/leaffliction-leaves.zip.part-*, checked against
 #                         sources/leaffliction-leaves.zip.sha1) in DIR, the root of the project (.. by default): see sources/sh/learnings.sh
@@ -36,12 +37,13 @@ done
 
 main()
 {
-	local mode=extract usage="usage: ./run.sh [--quiet | --destroy | --learnings [DIR]]"
+	local mode=extract usage="usage: ./run.sh [--quiet | --destroy | --purge | --learnings [DIR]]"
 
 	case ${1:-} in
 		'') ;;
 		--quiet) QUIET=1 ;;
 		--destroy) mode=destroy ;;
+		--purge) mode=purge ;;
 		--learnings) mode=learnings ;;
 		*) log_fail "$usage" ;;
 	esac
@@ -49,6 +51,10 @@ main()
 		[ $# -le 2 ] || log_fail "$usage"
 	else
 		[ $# -le 1 ] || log_fail "$usage"
+	fi
+	if [ "$mode" = purge ]; then					# (no archive to read: unzip is not needed)
+		destroy_all
+		return
 	fi
 	command -v unzip >/dev/null 2>&1 || log_fail "unzip is needed to read the archive"
 	trap archive_forget EXIT				# the temporary folder never outlives the script

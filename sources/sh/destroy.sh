@@ -2,7 +2,7 @@
 #
 # destroy.sh - the opposite of dataset.sh: takes the dataset ($DATASET/) out of this folder, so that only what git keeps is left (run.sh, sources/,
 # the README). Sourced by run.sh (it only defines functions). Needs log.sh and archive.sh, and the archive read (archive_find,
-# archive_list). Variables it sets:
+# archive_list), except destroy_all, which takes all of $DATASET/ and needs only log.sh. Variables it sets:
 #   REMOVED   how many files it removed
 #   KEPT      the files of the dataset it did not remove (an array)
 
@@ -44,4 +44,22 @@ destroy_dataset()
 	[ "$REMOVED" -eq 0 ] || log_say "removed the dataset ($REMOVED files)."
 	[ "${#KEPT[@]}" -eq 0 ] || log_say "kept ${#KEPT[@]} file(s) of the dataset that differ from the archive or cannot be removed: ${KEPT[*]}"
 	return 0
+}
+
+# destroy_all   removes $DATASET/ whole, with everything in it: the images of the archive and what was added to them (the images
+# Augmentation.py writes, the learnings of --learnings). Unlike destroy_dataset it compares nothing and needs no archive: what it removes
+# comes back with ./run.sh (the dataset) and ./run.sh --learnings (the learnings). A link in place of $DATASET/ is left alone.
+destroy_all()
+{
+	REMOVED=0
+	if [ -L "$DATASET" ]; then
+		log_fail "$DATASET is a link: it is not removed (remove it by hand)"
+	elif [ ! -d "$DATASET" ]; then
+		log_say "there is no $DATASET/ here."
+		return 0
+	fi
+	trap '' INT TERM HUP						# (cleaning is not stopped half way)
+	REMOVED=$(find "$DATASET" -type f | wc -l | tr -d ' ')
+	rm -rf -- "$DATASET" || log_fail "could not remove all of $DATASET/"
+	log_say "removed $DATASET/ ($REMOVED files)."
 }
