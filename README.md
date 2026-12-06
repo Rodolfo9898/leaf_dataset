@@ -36,14 +36,14 @@ What git keeps:
 
 | File | What it is |
 |---|---|
-| `src/leaves.zip.part-00` ... `part-02` | The archive of the subject, untouched, cut in parts of 45 MB: GitHub refuses a file of more than 100 MB, and the zip is 119 MB. `cat src/leaves.zip.part-* > leaves.zip` gives it back |
-| `src/leaves.zip.sha256` | The sha256 of the whole zip, so that parts that do not join back into it are noticed |
+| `sources/leaves.zip.part-00` ... `part-02` | The archive of the subject, untouched, cut in parts of 45 MB: GitHub refuses a file of more than 100 MB, and the zip is 119 MB. `cat sources/leaves.zip.part-* > leaves.zip` gives it back |
+| `sources/leaves.zip.sha256` | The sha256 of the whole zip, so that parts that do not join back into it are noticed |
 | `run.sh` | The main: loads the modules, makes sure the dataset is all in `leaves/` (extracting what is missing), or removes it |
-| `src/sh/log.sh` | The messages, and the errors that stop everything |
-| `src/sh/archive.sh` | Finds the archive in `src/`, joins its parts and checks them, reads and checks its list of files, says where each one goes, and unpacks it to read from |
-| `src/sh/dataset.sh` | Checks that the dataset is all in `leaves/`, and extracts from the archive what is missing |
-| `src/sh/destroy.sh` | The opposite: removes `leaves/`, so that only what git keeps is left |
-| `.gitignore` | Ignores everything at the root but `run.sh`, `src/` and the README, so the images (and what a program writes next to them) are never committed |
+| `sources/sh/log.sh` | The messages, and the errors that stop everything |
+| `sources/sh/archive.sh` | Finds the archive in `sources/`, joins its parts and checks them, reads and checks its list of files, says where each one goes, and unpacks it to read from |
+| `sources/sh/dataset.sh` | Checks that the dataset is all in `leaves/`, and extracts from the archive what is missing |
+| `sources/sh/destroy.sh` | The opposite: removes `leaves/`, so that only what git keeps is left |
+| `.gitignore` | Ignores everything at the root but `run.sh`, `sources/` and the README, so the images (and what a program writes next to them) are never committed |
 | `README.md` | This file |
 
 What `run.sh` extracts (and git ignores): `leaves/`, with the eight class folders of the table
@@ -67,9 +67,9 @@ above.
 It works in the folder it is in, so it can be started from anywhere (`./data/run.sh` from the
 Leaffliction repository). In order:
 
-1. It finds the archive in `src/`: the parts, `src/leaves.zip.part-*` (joined in their order
-   in a temporary folder), or a whole `src/leaves.zip`, but not both. When
-   `src/leaves.zip.sha256` is there, a joined zip that is not the one it names stops
+1. It finds the archive in `sources/`: the parts, `sources/leaves.zip.part-*` (joined in their order
+   in a temporary folder), or a whole `sources/leaves.zip`, but not both. When
+   `sources/leaves.zip.sha256` is there, a joined zip that is not the one it names stops
    everything.
 2. It reads the list of files of the zip, and looks for each of them in `leaves/`, which takes
    the place of the zip's top folder: `images/Apple_rust/image (1).JPG` is
@@ -97,13 +97,13 @@ Nothing that somebody wrote is ever removed. An image that was changed is kept a
 everything the archive does not have: the images `Augmentation.py` writes next to the
 originals, your own files. Delete them by hand to get the folder back to what git keeps.
 
-It stops, with a message, when there is no archive in `src/`, when `src/` holds both the zip
-and its parts, when the parts do not join into the zip of `src/leaves.zip.sha256`, when the
+It stops, with a message, when there is no archive in `sources/`, when `sources/` holds both the zip
+and its parts, when the parts do not join into the zip of `sources/leaves.zip.sha256`, when the
 zip cannot be read, or when a file in it would leave `leaves/` (a name with `..`).
 
 ### How `run.sh` is organized
 
-`run.sh` is only the main. It moves to its own folder, loads the modules of `src/sh/` in this
+`run.sh` is only the main. It moves to its own folder, loads the modules of `sources/sh/` in this
 order (`log`, `archive`, `dataset`, `destroy`), and its `main` function does the work:
 `dataset_ensure` (steps 1 to 3), or `destroy_dataset` for `--destroy`. It always removes the
 temporary folder when the script ends, by an `EXIT` trap, which is why Ctrl-C and the like
@@ -116,7 +116,7 @@ with the name of their module: `log_say`, `log_warn`, `log_fail`, `archive_find`
 `dataset_classes`, `destroy_dataset`. The few variables they share are in capitals
 (`ARCHIVE`, `PARTS`, `ZIP`, `LISTING`, `REL`, `WORK`, `MISSING`, `TOTAL`, `REMOVED`, `KEPT`,
 `QUIET`) and are listed at the top of the module that sets them. To add a module, put the file
-in `src/sh/` and its name in the `for module in ...` line of `run.sh`.
+in `sources/sh/` and its name in the `for module in ...` line of `run.sh`.
 
 ### Starting over
 
@@ -124,19 +124,19 @@ To get the dataset back as the archive has it (after `Augmentation.py` balanced 
 images, for one), run `./run.sh` again: what is missing comes back. To get rid of what was
 added, delete it by hand, or `./run.sh --destroy` then delete what it kept.
 
-To use another version of the archive, put the new zip in `src/` as `src/leaves.zip` and remove
-the parts and `src/leaves.zip.sha256` (`.gitignore` keeps a whole zip out of git). To commit
+To use another version of the archive, put the new zip in `sources/` as `sources/leaves.zip` and remove
+the parts and `sources/leaves.zip.sha256` (`.gitignore` keeps a whole zip out of git). To commit
 it, cut it again:
 
 ```sh
-split -b 45M -d -a 2 leaves.zip src/leaves.zip.part-
-sha256sum leaves.zip > src/leaves.zip.sha256
+split -b 45M -d -a 2 leaves.zip sources/leaves.zip.part-
+sha256sum leaves.zip > sources/leaves.zip.sha256
 ```
 
 Without `run.sh`:
 
 ```sh
-cat src/leaves.zip.part-* > /tmp/leaves.zip
+cat sources/leaves.zip.part-* > /tmp/leaves.zip
 unzip -q /tmp/leaves.zip -d /tmp/leaves && mv /tmp/leaves/images leaves && rm -r /tmp/leaves /tmp/leaves.zip
 ```
 

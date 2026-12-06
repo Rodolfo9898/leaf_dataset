@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 #
-# log.sh - the messages of run.sh. Sourced by run.sh (it only defines functions), like the other modules of src/sh/.
+# log.sh - the messages of run.sh. Sourced by run.sh (it only defines functions), like the other modules of sources/sh/.
 
 # log_say TEXT...    a line for the person who started the script
 log_say()

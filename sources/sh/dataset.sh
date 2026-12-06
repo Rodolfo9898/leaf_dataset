@@ -52,7 +52,7 @@ dataset_extract()
 dataset_ensure()
 {
 	archive_find
-	[ -n "$ARCHIVE" ] || log_fail "there is no archive to extract the dataset from (src/leaves.zip.part-* or src/leaves.zip)"
+	[ -n "$ARCHIVE" ] || log_fail "there is no archive to extract the dataset from (sources/leaves.zip.part-* or sources/leaves.zip)"
 	archive_list
 	dataset_look
 	[ "$TOTAL" -gt 0 ] || log_fail "there is no image in $ARCHIVE"

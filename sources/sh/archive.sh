@@ -1,35 +1,35 @@
 # shellcheck shell=bash
 #
-# archive.sh - the archive of the dataset (src/leaves.zip, kept in git as src/leaves.zip.part-NN): which one it is, what it holds,
+# archive.sh - the archive of the dataset (sources/leaves.zip, kept in git as sources/leaves.zip.part-NN): which one it is, what it holds,
 # where each of its files goes, and a copy of it unpacked to read from. Sourced by run.sh (it only defines functions). Needs log.sh.
 # Variables it sets:
-#   ARCHIVE   what the archive is in src/: src/leaves.zip, or the parts (src/leaves.zip.part-*); empty when there is none
-#   PARTS     the files of the archive in src/, in order (an array): the zip alone, or its parts
-#   ZIP       the whole zip, ready for unzip: src/leaves.zip itself, or the parts joined in WORK; empty until archive_join
+#   ARCHIVE   what the archive is in sources/: sources/leaves.zip, or the parts (sources/leaves.zip.part-*); empty when there is none
+#   PARTS     the files of the archive in sources/, in order (an array): the zip alone, or its parts
+#   ZIP       the whole zip, ready for unzip: sources/leaves.zip itself, or the parts joined in WORK; empty until archive_join
 #   LISTING   the names of its members, one per line (images/Apple_rust/image (1).JPG); empty until archive_list has read and
 #             checked them
 #   REL       the place of one member here (leaves/Apple_rust/image (1).JPG), set by archive_path and archive_dir
 #   WORK      the temporary folder the archive is joined and unpacked in, empty when there is none
 #
 # GitHub refuses a file of more than 100 MB, and the zip is 119 MB: git keeps it cut in parts of 45 MB (split -b 45M), and
-# src/leaves.zip.sha256 says what the whole zip is, so that parts that do not join back into it stop everything.
+# sources/leaves.zip.sha256 says what the whole zip is, so that parts that do not join back into it stop everything.
 
-# archive_find   sets ARCHIVE and PARTS from src/. A whole src/leaves.zip, or its parts, are expected: both are an error.
+# archive_find   sets ARCHIVE and PARTS from sources/. A whole sources/leaves.zip, or its parts, are expected: both are an error.
 archive_find()
 {
 	local part
 
 	ARCHIVE=
 	PARTS=()
-	for part in src/leaves.zip.part-*; do
+	for part in sources/leaves.zip.part-*; do
 		[ -f "$part" ] && PARTS+=("$part")
 	done
-	if [ -f src/leaves.zip ]; then
-		[ "${#PARTS[@]}" -eq 0 ] || log_fail "src/ holds both src/leaves.zip and its parts (src/leaves.zip.part-*): keep one"
-		PARTS=(src/leaves.zip)
-		ARCHIVE=src/leaves.zip
+	if [ -f sources/leaves.zip ]; then
+		[ "${#PARTS[@]}" -eq 0 ] || log_fail "sources/ holds both sources/leaves.zip and its parts (sources/leaves.zip.part-*): keep one"
+		PARTS=(sources/leaves.zip)
+		ARCHIVE=sources/leaves.zip
 	elif [ "${#PARTS[@]}" -gt 0 ]; then
-		ARCHIVE="src/leaves.zip.part-* (${#PARTS[@]} parts)"
+		ARCHIVE="sources/leaves.zip.part-* (${#PARTS[@]} parts)"
 	fi
 }
 
@@ -43,24 +43,24 @@ archive_sum()
 	fi
 }
 
-# archive_join   makes WORK and sets ZIP: the parts joined in WORK, or src/leaves.zip as it is. When src/leaves.zip.sha256 is there
+# archive_join   makes WORK and sets ZIP: the parts joined in WORK, or sources/leaves.zip as it is. When sources/leaves.zip.sha256 is there
 # and a sha256 can be computed, a zip that is not the one it names stops everything.
 archive_join()
 {
 	local want have
 
 	[ -n "${WORK:-}" ] || WORK=$(mktemp -d "${TMPDIR:-/tmp}/leaf_dataset.XXXXXX") || { WORK=; log_fail "cannot make a temporary folder"; }
-	if [ "$ARCHIVE" = src/leaves.zip ]; then
-		ZIP=src/leaves.zip
+	if [ "$ARCHIVE" = sources/leaves.zip ]; then
+		ZIP=sources/leaves.zip
 	else
 		ZIP=$WORK/leaves.zip
 		cat -- "${PARTS[@]}" > "$ZIP" || log_fail "cannot join the parts of the archive (${PARTS[*]})"
 	fi
-	[ -f src/leaves.zip.sha256 ] || return 0
-	want=$(cut -d ' ' -f 1 src/leaves.zip.sha256)
+	[ -f sources/leaves.zip.sha256 ] || return 0
+	want=$(cut -d ' ' -f 1 sources/leaves.zip.sha256)
 	have=$(archive_sum "$ZIP")
 	[ -n "$have" ] || return 0
-	[ "$have" = "$want" ] || log_fail "$ARCHIVE is not the zip that src/leaves.zip.sha256 names (sha256 $have, not $want)"
+	[ "$have" = "$want" ] || log_fail "$ARCHIVE is not the zip that sources/leaves.zip.sha256 names (sha256 $have, not $want)"
 }
 
 # archive_list   reads the names of the archive into LISTING. A name that would leave $DATASET/ stops everything before anything is
