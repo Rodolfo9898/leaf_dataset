@@ -38,11 +38,14 @@ What git keeps:
 |---|---|
 | `sources/leaves.zip.part-00` ... `part-02` | The archive of the subject, untouched, cut in parts of 45 MB: GitHub refuses a file of more than 100 MB, and the zip is 119 MB. `cat sources/leaves.zip.part-* > leaves.zip` gives it back |
 | `sources/leaves.zip.sha256` | The sha256 of the whole zip, so that parts that do not join back into it are noticed |
+| `sources/leaffliction-leaves.zip.part-aa`, `-ab`, ... | The learnings of Leaffliction: the zip its `train.py` returned (the dataset with its augmented images, the model, its classes and its validation set), cut in parts of 45 MB. Made by `make learnings-pack` in the project, committed once, never rebuilt |
+| `sources/leaffliction-leaves.zip.sha1` | The sha1 of that whole zip, as `sha1sum` prints it: the second line of the project's `signature.txt` |
 | `run.sh` | The main: loads the modules, makes sure the dataset is all in `leaves/` (extracting what is missing), or removes it |
 | `sources/sh/log.sh` | The messages, and the errors that stop everything |
 | `sources/sh/archive.sh` | Finds the archive in `sources/`, joins its parts and checks them, reads and checks its list of files, says where each one goes, and unpacks it to read from |
 | `sources/sh/dataset.sh` | Checks that the dataset is all in `leaves/`, and extracts from the archive what is missing |
 | `sources/sh/destroy.sh` | The opposite: removes `leaves/`, so that only what git keeps is left |
+| `sources/sh/learnings.sh` | Joins the parts of the learnings, checks them against their sha1, and unzips them at the root of the project (`--learnings`) |
 | `.gitignore` | Ignores everything at the root but `run.sh`, `sources/` and the README, so the images (and what a program writes next to them) are never committed |
 | `README.md` | This file |
 
@@ -54,8 +57,8 @@ above.
 ### Requirements
 
 - `bash`, `unzip`, and the usual `cat`, `cmp`, `cp`, `mktemp`.
-- `sha256sum` (Linux) or `shasum` (macOS) to check the joined zip. Without either, the check is
-  skipped.
+- `sha256sum` (Linux) or `shasum` (macOS) to check the joined zip, and `sha1sum` or `shasum`
+  to check the learnings. Without them, the checks are skipped.
 - About 240 MB free: 120 MB for the images, and as much for a while in a temporary folder.
 
 ### Running
@@ -101,11 +104,34 @@ It stops, with a message, when there is no archive in `sources/`, when `sources/
 and its parts, when the parts do not join into the zip of `sources/leaves.zip.sha256`, when the
 zip cannot be read, or when a file in it would leave `leaves/` (a name with `..`).
 
+### The learnings (`--learnings`)
+
+```sh
+./run.sh --learnings [DIR]        # make learnings, from the Leaffliction repository
+```
+
+It joins `sources/leaffliction-leaves.zip.part-*` in a temporary folder, checks the zip against
+`sources/leaffliction-leaves.zip.sha1` (and stops when they differ), then unzips it in `DIR`:
+the root of the project, the folder above this one by default (a relative `DIR` is taken from
+where the script was started). Each file of the zip is named from that root, so everything
+lands where the programs look for it: `data/leaves/<class>/...` (the dataset with its augmented
+images), `training-results/model-leaves.tflite` and its classes, and
+`training-results/validation-leaves/` (the images the model never learnt from). Files already
+there are overwritten: the learnings that were signed win. A name with `..`, or an absolute
+one, stops everything before anything is extracted. It ends with
+`Leaf_dataset: the learnings are in DIR: N files from leaffliction-leaves.zip (sha1 ...)`.
+
+The parts are made once, in the project, after the training: `make learnings-pack` cuts the
+zip, writes its sha1 here and signs `signature.txt`. Commit and push them in this repository,
+then the new commit of the submodule in the project. Never train again on the same dataset
+afterwards: a new training is a new zip, with another sha1.
+
 ### How `run.sh` is organized
 
 `run.sh` is only the main. It moves to its own folder, loads the modules of `sources/sh/` in this
-order (`log`, `archive`, `dataset`, `destroy`), and its `main` function does the work:
-`dataset_ensure` (steps 1 to 3), or `destroy_dataset` for `--destroy`. It always removes the
+order (`log`, `archive`, `dataset`, `destroy`, `learnings`), and its `main` function does the work:
+`dataset_ensure` (steps 1 to 3), `destroy_dataset` for `--destroy`, or `learnings_extract` for
+`--learnings`. It always removes the
 temporary folder when the script ends, by an `EXIT` trap, which is why Ctrl-C and the like
 clean up too.
 
@@ -113,9 +139,9 @@ The modules only define functions, so nothing happens when one is loaded. The fu
 with the name of their module: `log_say`, `log_warn`, `log_fail`, `archive_find`,
 `archive_sum`, `archive_join`, `archive_list`, `archive_path`, `archive_dir`,
 `archive_unpack`, `archive_forget`, `dataset_look`, `dataset_extract`, `dataset_ensure`,
-`dataset_classes`, `destroy_dataset`. The few variables they share are in capitals
+`dataset_classes`, `destroy_dataset`, `learnings_sum`, `learnings_dir`, `learnings_extract`. The few variables they share are in capitals
 (`ARCHIVE`, `PARTS`, `ZIP`, `LISTING`, `REL`, `WORK`, `MISSING`, `TOTAL`, `REMOVED`, `KEPT`,
-`QUIET`) and are listed at the top of the module that sets them. To add a module, put the file
+`QUIET`, `LEARNINGS`) and are listed at the top of the module that sets them. To add a module, put the file
 in `sources/sh/` and its name in the `for module in ...` line of `run.sh`.
 
 ### Starting over

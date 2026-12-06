@@ -17,35 +17,47 @@
 #   ./run.sh              extract what is missing (nothing when the dataset is all here)
 #   ./run.sh --quiet      the same, saying nothing when nothing is missing (for a Makefile or the tests of a project that uses this one)
 #   ./run.sh --destroy    remove the dataset: every image that is still the archive's own
+#   ./run.sh --learnings [DIR]
+#                         unzip the learnings of Leaffliction (sources/leaffliction-leaves.zip.part-*, checked against
+#                         sources/leaffliction-leaves.zip.sha1) in DIR, the root of the project (.. by default): see sources/sh/learnings.sh
 
 [ -n "${BASH_VERSION:-}" ] || exec bash "$0" "$@"	# started with "sh run.sh": this file needs bash
 
 DATASET=leaves						# the folder of this one the dataset is extracted in (one folder per class in it)
 
+CALLER=$PWD						# where the script was started from: a relative DIR of --learnings is taken from there
 ROOT=$(cd -- "$(dirname -- "$0")" && pwd) || exit 1
 cd -- "$ROOT" || exit 1					# the dataset is extracted in the folder of this script, wherever it is started from
 
-for module in log archive dataset destroy; do
+for module in log archive dataset destroy learnings; do
 	[ -f "$ROOT/sources/sh/$module.sh" ] || { echo "Leaf_dataset: sources/sh/$module.sh is missing" >&2; exit 1; }
 	. "$ROOT/sources/sh/$module.sh"
 done
 
 main()
 {
-	local mode=extract
+	local mode=extract usage="usage: ./run.sh [--quiet | --destroy | --learnings [DIR]]"
 
 	case ${1:-} in
 		'') ;;
 		--quiet) QUIET=1 ;;
 		--destroy) mode=destroy ;;
-		*) log_fail "usage: ./run.sh [--quiet | --destroy]" ;;
+		--learnings) mode=learnings ;;
+		*) log_fail "$usage" ;;
 	esac
-	[ $# -le 1 ] || log_fail "usage: ./run.sh [--quiet | --destroy]"
+	if [ "$mode" = learnings ]; then
+		[ $# -le 2 ] || log_fail "$usage"
+	else
+		[ $# -le 1 ] || log_fail "$usage"
+	fi
 	command -v unzip >/dev/null 2>&1 || log_fail "unzip is needed to read the archive"
 	trap archive_forget EXIT				# the temporary folder never outlives the script
 	case $mode in
 		extract)
 			dataset_ensure
+			;;
+		learnings)
+			learnings_extract "${2:-}"
 			;;
 		destroy)
 			archive_find

@@ -10,6 +10,7 @@
 
 # A whole zip dropped in sources/ to replace the parts (see the README) is not committed: GitHub refuses it.
 /sources/leaves.zip
+/sources/leaffliction-*.zip
 
 # Editors and OS
 .DS_Store
